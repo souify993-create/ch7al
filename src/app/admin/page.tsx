@@ -127,7 +127,7 @@ export default function AdminPage() {
   return <main className="admin-shell">
     <div className="admin-glow" />
     <header className="admin-topbar">
-      <a className="brand" href="/"><span className="brand-mark">ش</span><span><b>CH7AL</b><small>إدارة المنصة · Administration</small></span></a>
+      <a className="brand" href="/"><svg className="admin-brand-emblem" viewBox="0 0 48 48" role="img" aria-label="CH7AL"><rect x="1" y="1" width="46" height="46" rx="14" fill="#173c32"/><path d="M31.7 15.2a13.1 13.1 0 1 0 1.1 16.1" fill="none" stroke="#d9ef75" strokeWidth="4.2" strokeLinecap="round"/><path d="M17 25.2h13.5M25.5 19.2l6 6-6 6" fill="none" stroke="#fffdf6" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="34.5" cy="12.5" r="3" fill="#d9ef75"/></svg><span><b>CH7AL</b><small>إدارة المنصة · Administration</small></span></a>
       <a className="admin-back" href="/">Retour au site ↗</a>
     </header>
 
