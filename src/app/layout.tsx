@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "CH7AL", statusBarStyle: "black-translucent" }
 };
 export const viewport: Viewport = {
-  themeColor: "#071b1b",
+  themeColor: "#174a9b",
   width: "device-width",
   initialScale: 1
 };
