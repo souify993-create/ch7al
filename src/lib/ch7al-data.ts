@@ -20,7 +20,7 @@ export async function loadCh7alCatalog() {
   }
   const items = await itemsResponse.json();
   const prices: VerifiedPrice[] = await pricesResponse.json();
-  const itemSlugs = new Map(items.map((item: { id: string; slug: string }) => [item.id, item.slug]));
+  const itemSlugs = new Map<string, string>(items.map((item: { id: string; slug: string }) => [item.id, item.slug] as [string, string]));
   const latestPrices: Record<string, VerifiedPrice> = {};
   for (const price of prices) {
     const slug = itemSlugs.get(price.item_id);
