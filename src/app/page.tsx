@@ -26,7 +26,14 @@ const productPhotos: Record<string, string> = {
   "eur-mad": "https://images.unsplash.com/photo-1561414927-6d86591d0c4f?auto=format&fit=crop&w=900&q=85"
 };
 const photoFallback = productPhotos.fruit;
-function photoForItem(item: CatalogItem) {\n  if (productPhotos[item.slug]) return productPhotos[item.slug];\n  const key = normalize(item.slug + " " + item.name_fr + " " + (item.name_ar || ""));\n  if (/fruit|orange|banane|banana|pomme|apple|تفاح|موز|برتقال/.test(key)) return productPhotos.fruit;\n  if (/legume|vegetable|tomate|potato|carotte|بطاطس|جزر|مطيشة/.test(key)) return productPhotos.tomatoes;\n  return photoFallback;\n}\nconst quickQuestions = [
+function photoForItem(item: CatalogItem) {
+  if (productPhotos[item.slug]) return productPhotos[item.slug];
+  const key = normalize(item.slug + " " + item.name_fr + " " + (item.name_ar || ""));
+  if (/fruit|orange|banane|banana|pomme|apple|تفاح|موز|برتقال/.test(key)) return productPhotos.fruit;
+  if (/legume|vegetable|tomate|potato|carotte|بطاطس|جزر|مطيشة/.test(key)) return productPhotos.tomatoes;
+  return photoFallback;
+}
+const quickQuestions = [
   { label: "ثمن الطماطم", query: "شحال ثمن الطماطم؟", slug: "tomatoes" },
   { label: "ثمن البوطة", query: "شحال ثمن قنينة الغاز؟", slug: "gas" },
   { label: "ثمن السردين", query: "شحال ثمن السردين؟", slug: "sardines" },
