@@ -13,19 +13,20 @@ type PriceResult = { item: CatalogItem; price?: VerifiedPrice };
 type ChatMessage = { id: number; role: "user" | "assistant"; text: string; results?: PriceResult[] };
 
 const productPhotos: Record<string, string> = {
-  tomatoes: "https://cdn.telquel.ma/content/uploads/2026/04/22c247b94a8ad1a38d443aa9a19b7a1d.jpg",
-  gas: "https://cdn.telquel.ma/content/uploads/2014/07/bonbonnes-gaz-rouge.jpg",
-  olive: "https://www.arganit.com/cdn/shop/articles/discovering-the-health-benefits-of-moroccan-olive-oil-why-its-a-kitchen-essential-benefits-of-moroccan-olive-oil-moroccan-olive-oil-benefits-morocco-olive-oil-benefits-moroccan-olive.png?v=1767652549&width=1100",
-  sardines: "https://www.nkosiagro.com/cdn/shop/files/sardines-a-lhuile-anny-vendu-par-lot-4759593.webp?v=1773003875",
-  bread: "https://lopinion.ma/media/uploads/73632939-51234862.jpg?v=1687363692",
+  tomatoes: "https://images.pexels.com/photos/35482670/pexels-photo-35482670.jpeg?auto=compress&cs=tinysrgb&w=900",
+  fruit: "https://images.pexels.com/photos/15511985/pexels-photo-15511985.jpeg?auto=compress&cs=tinysrgb&w=900",
+  gas: "https://commons.wikimedia.org/wiki/Special:FilePath/Bombonas.jpg?width=900",
+  olive: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=900&q=85",
+  sardines: "https://images.unsplash.com/photo-1510130387422-82bed34b37e9?auto=format&fit=crop&w=900&q=85",
+  bread: "https://images.pexels.com/photos/30478768/pexels-photo-30478768.jpeg?auto=compress&cs=tinysrgb&w=900",
   coffee: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=85",
-  fuel: "https://en.bladi.net/img/logo/moroccos-fuel-prices-plummet-third-consecutive-drop-brings-relief-to-motorists-117410.jpg",
+  fuel: "https://images.pexels.com/photos/16725456/pexels-photo-16725456.jpeg?auto=compress&cs=tinysrgb&w=900",
   gold: "https://images.unsplash.com/photo-1610375461246-83df859d849d?auto=format&fit=crop&w=900&q=85",
   rental: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=85",
   "eur-mad": "https://images.unsplash.com/photo-1561414927-6d86591d0c4f?auto=format&fit=crop&w=900&q=85"
 };
-const photoFallback = "https://cdn.telquel.ma/content/uploads/2026/04/22c247b94a8ad1a38d443aa9a19b7a1d.jpg";
-const quickQuestions = [
+const photoFallback = productPhotos.fruit;
+function photoForItem(item: CatalogItem) {\n  if (productPhotos[item.slug]) return productPhotos[item.slug];\n  const key = normalize(item.slug + " " + item.name_fr + " " + (item.name_ar || ""));\n  if (/fruit|orange|banane|banana|pomme|apple|تفاح|موز|برتقال/.test(key)) return productPhotos.fruit;\n  if (/legume|vegetable|tomate|potato|carotte|بطاطس|جزر|مطيشة/.test(key)) return productPhotos.tomatoes;\n  return photoFallback;\n}\nconst quickQuestions = [
   { label: "ثمن الطماطم", query: "شحال ثمن الطماطم؟", slug: "tomatoes" },
   { label: "ثمن البوطة", query: "شحال ثمن قنينة الغاز؟", slug: "gas" },
   { label: "ثمن السردين", query: "شحال ثمن السردين؟", slug: "sardines" },
@@ -148,7 +149,7 @@ export default function Home() {
                     <div className="message-bubble">{message.text}</div>
                     {message.results && message.results.length > 0 && <div className="chat-results">
                       {message.results.map(({ item, price }) => <div className="chat-result" key={item.id}>
-                        <img src={productPhotos[item.slug] || photoFallback} alt={item.name_fr} loading="lazy"/>
+                        <img src={photoForItem(item)} alt={item.name_fr} loading="lazy"/>
                         <div className="chat-result-info"><strong>{item.name_fr}</strong>{item.name_ar && <span lang="ar" dir="rtl">{item.name_ar}</span>}<small>{item.unit_fr || "Unité non précisée"}</small></div>
                         <div className="chat-result-price">
                           {price ? <><strong>{formatPrice(price)} <small>DH</small></strong><span><Check size={11}/> Vérifié</span></> : <strong className="no-price">À confirmer</strong>}
