@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 import { ArrowUp, Check, MessageCircle, Search, ShieldCheck } from "lucide-react";
 import { loadCh7alCatalog, type VerifiedPrice } from "@/lib/ch7al-data";
 
@@ -18,7 +19,7 @@ const productPhotos: Record<string, string> = {
   sardines: "https://www.nkosiagro.com/cdn/shop/files/sardines-a-lhuile-anny-vendu-par-lot-4759593.webp?v=1773003875",
   bread: "https://lopinion.ma/media/uploads/73632939-51234862.jpg?v=1687363692",
   coffee: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=85",
-  fuel: "https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=900&q=85",
+  fuel: "https://en.bladi.net/img/logo/moroccos-fuel-prices-plummet-third-consecutive-drop-brings-relief-to-motorists-117410.jpg",
   gold: "https://images.unsplash.com/photo-1610375461246-83df859d849d?auto=format&fit=crop&w=900&q=85",
   rental: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=85",
   "eur-mad": "https://images.unsplash.com/photo-1561414927-6d86591d0c4f?auto=format&fit=crop&w=900&q=85"
@@ -113,7 +114,7 @@ export default function Home() {
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); sendQuestion(input); };
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendQuestion(input); }
   };
   const formatPrice = (price?: VerifiedPrice) => price ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(price.amount) : null;
