@@ -34,10 +34,12 @@ function photoForItem(item: CatalogItem) {
   return photoFallback;
 }
 const quickQuestions = [
-  { label: "ثمن البرتقال", query: "شحال ثمن البرتقال؟", slug: "oranges" },
-  { label: "ثمن البوطة", query: "شحال ثمن قنينة الغاز؟", slug: "gas" },
-  { label: "ثمن السردين", query: "شحال ثمن السردين؟", slug: "sardines" },
-  { label: "ثمن الخبز", query: "شحال ثمن الخبز؟", slug: "bread" }
+  { label: "الخضر والفواكه", query: "شحال ثمن البرتقال؟", slug: "fruit" },
+  { label: "الوقود والغاز", query: "شحال ثمن الغازوال؟", slug: "fuel" },
+  { label: "الكراء والسكن", query: "شحال ثمن كراء سيارة؟", slug: "rental" },
+  { label: "المواد الأساسية", query: "شحال ثمن الخبز؟", slug: "bread" },
+  { label: "السمك والبحر", query: "شحال ثمن السردين؟", slug: "sardines" },
+  { label: "الذهب والمعادن", query: "شحال ثمن الذهب؟", slug: "gold" }
 ];
 const normalize = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[؟?،,.:;!]/g, " ").trim();
 const stopWords = new Set(["ch7al", "chhal", "combien", "prix", "price", "de", "du", "la", "le", "les", "des", "pour", "au", "en", "maroc", "f", "fi", "ثمن", "شحال", "بشحال", "ديال", "في", "ف", "واش", "هو", "هي"]);
@@ -131,19 +133,29 @@ export default function Home() {
   return (
     <main className="chat-app">
       <header className="chat-header">
-        <a className="chat-brand" href="/" aria-label="CH7AL accueil"><span className="chat-brand-mark">ش</span><span className="chat-brand-name">CH7AL</span></a>
-        <p>Le juste prix, sans détour.</p>
+        <a className="chat-brand" href="/" aria-label="CH7AL accueil">
+          <svg className="brand-emblem" viewBox="0 0 48 48" role="img" aria-label="CH7AL">
+            <rect x="1" y="1" width="46" height="46" rx="14" fill="#173c32"/>
+            <path d="M31.7 15.2a13.1 13.1 0 1 0 1.1 16.1" fill="none" stroke="#d9ef75" strokeWidth="4.2" strokeLinecap="round"/>
+            <path d="M17 25.2h13.5M25.5 19.2l6 6-6 6" fill="none" stroke="#fffdf6" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx="34.5" cy="12.5" r="3" fill="#d9ef75"/>
+          </svg>
+          <span className="brand-copy"><strong>CH7AL</strong><small>PRICE INTELLIGENCE</small></span>
+        </a>
+        <p>Pay what locals pay.</p>
       </header>
       <section className="chat-workspace" aria-label="Assistant CH7AL">
         <div className={messages.length ? "conversation has-messages" : "conversation"} ref={scrollRef}>
           {messages.length === 0 ? (
             <div className="welcome-screen">
-              <div className="welcome-symbol"><MessageCircle size={23}/></div>
-              <span className="welcome-eyebrow">CH7AL · PRIX AU MAROC</span>
-              <h1>شحال بغيتي تعرف؟</h1>
-              <p>سول على ثمن أي حاجة فالمغرب، ونقلبو ليك فالمعطيات المتوفرة والموثّقة.</p>
+              <span className="welcome-eyebrow">PRIX LOCAUX · DONNÉES VÉRIFIÉES</span>
+              <h1>شحال كيسوى؟</h1>
+              <p>سول على ثمن أي حاجة فالمغرب. كنقلبو فقاعدة بيانات محلية، وكنبيّنو غير الأثمنة اللي عندها مصدر وتاريخ.</p>
               <div className="quick-questions">
-                {quickQuestions.map((question) => <button key={question.slug} className="quick-question" onClick={() => sendQuestion(question.query)}><img src={productPhotos[question.slug] || photoFallback} alt="" loading="lazy"/><span>{question.label}</span></button>)}
+                {quickQuestions.map((question) => <button key={question.slug} className="quick-question" onClick={() => sendQuestion(question.query)}>
+                  <img src={productPhotos[question.slug] || photoFallback} alt="" loading="lazy"/>
+                  <span>{question.label}</span><small>اكتشف الثمن <b>↗</b></small>
+                </button>)}
               </div>
               <div className="welcome-footnote"><ShieldCheck size={14}/> الأثمنة غير الموثّقة ما كنظهروهاش كحقائق.</div>
             </div>
