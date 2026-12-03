@@ -12,7 +12,7 @@ export type VerifiedPrice = {
 export async function loadCh7alCatalog() {
   const headers = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` };
   const [itemsResponse, pricesResponse] = await Promise.all([
-    fetch(`${SUPABASE_URL}/rest/v1/ch7al_items?select=slug,name_fr,name_ar,unit_fr,description_fr,icon_key,category_id,is_active&is_active=eq.true&order=sort_order.asc`, { headers, cache: "no-store" }),
+    fetch(`${SUPABASE_URL}/rest/v1/ch7al_items?select=id,slug,name_fr,name_ar,unit_fr,description_fr,icon_key,category_id,is_active&is_active=eq.true&order=sort_order.asc`, { headers, cache: "no-store" }),
     fetch(`${SUPABASE_URL}/rest/v1/ch7al_price_observations?select=item_id,amount,city,observed_at,source_label&status=eq.verified&order=observed_at.desc`, { headers, cache: "no-store" })
   ]);
   if (!itemsResponse.ok || !pricesResponse.ok) {
