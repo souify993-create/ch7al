@@ -43,16 +43,10 @@ export default function Home() {
   const activePrice = active ? verifiedPrices[active.id] : undefined;
   const formatPrice = (id: string) => verifiedPrices[id] ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(verifiedPrices[id].amount) : "—";
   const visibleItems = useMemo(() => items.slice(0, 9), []);
-  return <main className="ch7al-scene">
-    <div className="souk-backdrop" aria-hidden="true">
-      <div className="souk-lights"/><div className="souk-lantern lantern-left"/><div className="souk-lantern lantern-right"/>
-      <div className="souk-stall stall-left"/><div className="souk-stall stall-right"/><div className="souk-ground"/>
-    </div>
-    <div className="scene-vignette"/>
-    <div className="phone-stage">
-      <div className="phone-shell">
-        <div className="phone-screen">
-          <div className="phone-status"><span>9:41</span><span className="status-icons">●  ▮▮  ▰</span></div>
+  return <main className="ch7al-app">
+    <div className="app-shell">
+      <div className="app-frame">
+        <div className="app-content">
           <header className="ch7al-header">
             <div className="ch7al-brand-seal"><span>✦</span></div>
             <div className="ch7al-wordmark"><strong>CH7AL</strong><small>PAY WHAT LOCAL PAYS</small></div>
@@ -91,9 +85,7 @@ export default function Home() {
           <div className="home-indicator"/>
         </div>
       </div>
-      <div className="phone-reflection"/>
     </div>
-    <div className="scene-caption"><span>CH7AL</span><i/> THE LOCAL PRICE COMPANION <i/><span>MAROC</span></div>
     <div className={active ? "focus-scrim visible" : "focus-scrim"} onClick={() => setActive(null)}/>
     {active && <section className="price-focus-card" role="dialog" aria-modal="true" aria-label={active.name}>
       <button className="focus-close" onClick={() => setActive(null)} aria-label="Fermer"><X size={19}/></button>
