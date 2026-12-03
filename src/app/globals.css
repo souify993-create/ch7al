@@ -127,3 +127,131 @@
 @media(max-width:600px){.ch7al-scene{padding:24px 0 48px;align-items:center}.phone-shell{width:min(390px,92vw);height:min(790px,calc(100svh - 78px));min-height:610px;transform:rotateY(-5deg) rotateZ(-2deg)}.phone-screen{padding:0 14px}.ch7al-header{height:59px}.phone-intro{padding:13px 0 11px}.phone-intro h1{font-size:24px}.card-carousel{margin-top:9px;margin-left:-14px;margin-right:-14px;padding:0 14px}.trading-grid{gap:7px}.trading-card{border-radius:9px;padding:5px 2px}.trading-icon{width:29px;height:29px}.trading-name{font-size:8px}.trading-price{font-size:15px}.trading-foot{font-size:4.5px}.price-focus-card{padding:21px 19px 17px}.focus-car-art{height:92px}.focus-car-art svg{width:95px;height:65px}}
 @media(max-height:720px){.phone-shell{height:calc(100svh - 76px);min-height:0}.phone-intro{padding:9px 0}.phone-intro h1{font-size:22px}.trading-icon{width:27px;height:27px}.trading-price{font-size:14px}.trading-card{padding:3px}.chat-composer{height:38px}}
 @media(prefers-reduced-motion:reduce){.phone-shell,.trading-card,.focus-scrim,.price-focus-card{animation:none!important;transition:none!important}}
+
+
+/* CH7AL full-screen product UI — royal blue, white and clean light surfaces */
+:root{--bg:#f4f7ff;--panel:#ffffff;--line:rgba(37,83,170,.16);--gold:#2457b8;--muted:#657899;--white:#10244b}
+html,body{background:#f4f7ff;color:#10244b}
+body{background:linear-gradient(180deg,#eaf1ff 0%,#f7f9ff 42%,#fff 100%);min-height:100vh}
+.ch7al-app{min-height:100svh;width:100%;position:relative;isolation:isolate;overflow-x:hidden;background:linear-gradient(180deg,#eaf1ff 0%,#f7f9ff 44%,#fff 100%);color:#10244b;font-family:'DM Sans',sans-serif;padding:0 24px 42px}
+.app-shell{width:min(1120px,100%);min-height:100svh;margin:0 auto;display:flex;align-items:stretch;justify-content:center}
+.app-frame{width:100%;min-height:100svh;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;transform:none;filter:none}
+.app-content{min-height:100svh;width:100%;display:flex;flex-direction:column;padding:0 0 24px;background:transparent;border:0;border-radius:0;overflow:visible}
+.ch7al-header{height:86px;flex:none;display:flex;align-items:center;gap:13px;border-bottom:1px solid #d9e4f7;background:transparent;padding:0 2px}
+.ch7al-brand-seal{width:46px;height:46px;border:1px solid #2b5fbd;border-radius:14px;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:none;background:linear-gradient(145deg,#3974d8,#173f91);box-shadow:0 7px 18px #1e4d9a2b}
+.ch7al-wordmark strong{font-size:25px;letter-spacing:.12em;background:linear-gradient(100deg,#17418f,#3478df);background-clip:text;color:transparent;text-shadow:none}
+.ch7al-wordmark small{font-size:8px;letter-spacing:.16em;color:#6a7fa6;margin-top:6px}
+.dh-token{font-size:9px;font-weight:800;color:#fff;background:linear-gradient(145deg,#3b78d8,#194b9d);border-radius:8px;width:27px;height:27px;box-shadow:none}
+.phone-lang{margin-left:auto;border:1px solid #c9d7ee;border-radius:18px;background:#fff;color:#2457a8;padding:8px 12px;font-size:10px}
+.phone-intro{text-align:left;padding:46px 0 28px;flex:none}
+.intro-kicker{font-size:9px;letter-spacing:.19em;color:#3166b8}
+.phone-intro h1{font:700 clamp(32px,5vw,48px)/1.12 'DM Sans',sans-serif;margin:12px 0 9px;color:#122b56;letter-spacing:-.045em}
+.phone-intro h1 em{color:#2d69c8;font-style:normal}
+.phone-intro p{font-size:14px;color:#6b7e9d;margin:0}
+.market-strip{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #dbe5f4;border-bottom:1px solid #dbe5f4;color:#1c4386;font-size:10px;letter-spacing:.12em;flex:none}
+.live-state{font-size:9px;color:#168253;display:flex;align-items:center;gap:7px}
+.live-state i{width:7px;height:7px;border-radius:50%;background:#20a66a;box-shadow:0 0 0 4px #20a66a1b}
+.live-state.pending{color:#a16b18}
+.card-carousel{position:relative;flex:none;overflow:visible;margin:20px 0 0;padding:0}
+.trading-grid{height:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;gap:16px;min-width:100%;transform:none;transition:none}
+.trading-card{min-height:178px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:19px 18px;border:1px solid #d9e4f5;border-radius:16px;color:#17315e;background:linear-gradient(145deg,#fff,#f2f6ff);box-shadow:0 7px 22px #183e7910;cursor:pointer;transition:transform .3s,border-color .3s,box-shadow .3s;animation:tradingRise .45s both;animation-delay:calc(var(--card-order)*30ms)}
+.trading-card:hover{transform:translateY(-4px);border-color:#8eafe7;box-shadow:0 14px 30px #1b4c9918}
+.trading-card:after{content:"";position:absolute;inset:5px;border:1px solid #2e65b51a;border-radius:11px;pointer-events:none}
+.trading-card:active{transform:scale(.985);border-color:#3974d8}
+.trading-icon{width:39px;height:39px;display:grid;place-items:center;color:#245ab2;border:1px solid #cbdaf1;border-radius:12px;background:#eaf1ff;box-shadow:none}
+.trading-name{font-size:13px;font-weight:700;margin-top:12px;color:#28446f;text-align:left;white-space:normal}
+.trading-price{font:700 26px 'DM Sans',sans-serif;margin-top:5px;color:#17448f;text-shadow:none}
+.trading-price small{font:600 11px 'DM Sans';color:#5577ac}
+.trading-unit{font-size:10px;color:#7a8ca9;margin-top:3px}
+.trading-foot{font-size:8px;letter-spacing:.06em;color:#168253;margin-top:9px}
+.trading-corner{position:absolute;width:11px;height:11px;border-color:#8eafe0;border-style:solid;opacity:.75}
+.corner-tl{top:8px;left:8px;border-width:1px 0 0 1px}.corner-br{bottom:8px;right:8px;border-width:0 1px 1px 0}
+.trading-shine{background:linear-gradient(90deg,transparent,#fff9,transparent)}
+.tone-gold .trading-icon,.tone-tomato .trading-icon,.tone-fish .trading-icon,.tone-olive .trading-icon,.tone-currency .trading-icon,.tone-rental .trading-icon{color:#245ab2}
+.carousel-nudge{position:absolute;left:-12px;top:44%;z-index:2;width:28px;height:38px;border:1px solid #c7d7f0;border-radius:9px;background:#fff;color:#2457a8;font-size:22px;line-height:1;box-shadow:0 4px 12px #193e7914}
+.carousel-pagination{height:30px;display:flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.page-dot{width:7px;height:7px;border:0;border-radius:10px;background:#c6d3e8;padding:0;transition:all .3s}
+.page-dot.active{width:22px;background:#2c65bf;box-shadow:0 0 0 4px #2c65bf18}
+.rental-shortcut{height:48px;flex:none;display:flex;align-items:center;gap:10px;border:1px solid #cfddf2;border-radius:12px;background:linear-gradient(90deg,#edf3ff,#fff);color:#244c8d;font-size:12px;padding:0 15px;margin:12px 0 15px;cursor:pointer;transition:.25s}
+.rental-shortcut:hover{border-color:#83a6df;background:#e9f1ff}
+.rental-shortcut span:nth-child(2){flex:1;text-align:left}
+.chat-composer{height:54px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid #cbd9ee;border-radius:16px;background:#fff;box-shadow:0 6px 20px #1c477d0d}
+.voice-button,.send-button{border:0;background:transparent;color:#285cae;display:grid;place-items:center;padding:6px;cursor:pointer}
+.chat-composer input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:#18345f;font-size:13px}
+.chat-composer input::placeholder{color:#8a9ab5}
+.send-button{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#3d7be0,#1c4eaa);color:#fff;box-shadow:0 4px 10px #2255a733}
+.home-indicator{display:none}
+.focus-scrim.visible{background:#10264bc2;backdrop-filter:blur(9px)}
+.price-focus-card{border:1px solid #b9ccec;border-radius:22px;padding:26px;background:linear-gradient(145deg,#fff,#f2f6ff 75%,#eaf1ff);box-shadow:0 30px 90px #10264b40,0 0 0 1px #fff;color:#17315e;backdrop-filter:blur(20px)}
+.price-focus-card:before{border:1px solid #2d65bd20}
+.focus-close{border:1px solid #d0dcef;background:#fff;color:#315d9f}
+.focus-car-art{color:#2d5eaa;text-shadow:none;filter:none}
+.car-glow{background:#5d8fe522}
+.fair-pill{background:#e8f7ef;border:1px solid #b6e3ca;color:#168253;box-shadow:none}
+.focus-category{color:#7184a3}
+.focus-title{color:#234d8f}.focus-title span{color:#2b9b6a}.focus-title strong{color:#174b9e}
+.focus-ar{color:#587294}
+.focus-description{color:#657b9c}
+.focus-range{border:1px solid #d2e0f3;border-radius:11px;background:linear-gradient(100deg,#edf3ff,#f7faff)}
+.focus-range span{color:#61799e}.focus-range strong{color:#174b9e}.focus-range small{color:#7286a4}
+.tourist-warning{background:#fff5ed;border:1px solid #f1d3bf;color:#a85a32}
+.agency-box{border:1px solid #d7e2f2;background:#f8faff}
+.agency-box strong{color:#27559c}.agency-box span{color:#5d7394}
+.ask-button{border:1px solid #245ab2;background:linear-gradient(110deg,#3979df,#1f55b2);color:#fff;box-shadow:0 5px 14px #245ab22b}
+.alert-button{border:1px solid #c9d8ee;background:#fff;color:#315b9b}
+.focus-source{color:#60806f}
+@media(max-width:760px){
+ .ch7al-app{padding:0 17px 28px}
+ .app-shell,.app-frame,.app-content{min-height:100svh}
+ .ch7al-header{height:72px}
+ .phone-intro{padding:34px 0 23px}
+ .phone-intro h1{font-size:34px}
+ .phone-intro p{font-size:12px}
+ .trading-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .trading-card{min-height:152px;padding:15px}
+ .trading-icon{width:35px;height:35px}
+ .trading-name{font-size:12px}
+ .trading-price{font-size:23px}
+ .trading-foot{font-size:7px}
+ .carousel-nudge{display:none}
+ .rental-shortcut{height:46px;font-size:10px}
+ .chat-composer{height:50px}
+ .chat-composer input{font-size:11px}
+}
+@media(min-width:761px){
+ .ch7al-header{height:94px}
+ .phone-intro{padding:56px 0 35px}
+ .trading-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .trading-card{min-height:190px}
+}
+@media(max-width:380px){
+ .ch7al-app{padding-left:12px;padding-right:12px}
+ .trading-grid{gap:8px}
+ .trading-card{min-height:143px;padding:12px}
+ .trading-price{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){.trading-card,.page-dot{animation:none!important;transition:none!important}}
+/* Admin screens share the same royal-blue identity */
+.admin-shell{background:linear-gradient(180deg,#eaf1ff,#f7f9ff 45%,#fff);color:#17315e}
+.admin-topbar{border-bottom-color:#d9e4f5}
+.admin-brand,.admin-back,.admin-logout{color:#315b9b}
+.admin-login,.admin-panel,.admin-stats>div{background:linear-gradient(145deg,#fff,#f2f6ff);border-color:#d6e2f3;box-shadow:0 10px 28px #1d477b0c}
+.admin-panel-title h2,.admin-heading h1{color:#17315e}
+.admin-panel-title p,.admin-form label,.admin-stats span,.admin-empty{color:#7184a3}
+.admin-icon,.admin-brand-mark{color:#245ab2;background:#eaf1ff;border-color:#cbdaf1}
+.admin-form input,.admin-form select{background:#fff;border-color:#cfddf0;color:#17315e;color-scheme:light}
+.admin-form input:focus,.admin-form select:focus{border-color:#4b7ed0;box-shadow:0 0 0 3px #3979df18}
+.admin-form input::placeholder{color:#91a0b8}
+.admin-primary{border-color:#245ab2;background:linear-gradient(110deg,#3979df,#1f55b2);color:#fff}
+.admin-link{color:#285cae}
+.admin-notice{color:#16764e;background:#eaf7ef;border-color:#c3e8d0}
+.admin-alert{color:#a84e3b;background:#fff1ed;border-color:#f0d0c8}
+.admin-stats strong{color:#245ab2}
+.admin-observation{border-color:#d6e2f3;background:#fff}
+.admin-observation-head strong{color:#17315e}
+.admin-observation-head small,.admin-observation-foot,.admin-source{color:#7587a5}
+.admin-observation-head>b{color:#245ab2}
+.admin-source a{color:#285cae}
+.admin-approve{color:#16764e;background:#eaf7ef;border-color:#c3e8d0}
+.admin-reject{color:#a84e3b;background:#fff1ed;border-color:#f0d0c8}
+.admin-footer{border-top-color:#d9e4f5;color:#7a8ba6}
