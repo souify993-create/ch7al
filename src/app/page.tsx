@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Check, MessageCircle, Search, ShieldCheck } from "lucide-react";
 import { loadCh7alCatalog, type VerifiedPrice } from "@/lib/ch7al-data";
 
@@ -117,6 +117,7 @@ export default function Home() {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendQuestion(input); }
   };
   const formatPrice = (price?: VerifiedPrice) => price ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(price.amount) : null;
+  const formatDate = (value: string) => new Date(value).toLocaleDateString("fr-MA");
 
   return (
     <main className="chat-app">
@@ -150,10 +151,10 @@ export default function Home() {
                         <div className="chat-result-info"><strong>{item.name_fr}</strong>{item.name_ar && <span lang="ar" dir="rtl">{item.name_ar}</span>}<small>{item.unit_fr || "Unité non précisée"}</small></div>
                         <div className="chat-result-price">
                           {price ? <><strong>{formatPrice(price)} <small>DH</small></strong><span><Check size={11}/> Vérifié</span></> : <strong className="no-price">À confirmer</strong>}
-                          {price && <small className="result-city">{price.city || "Maroc"}</small>}
+                          {price && <small className="result-city">{[price.city || "Maroc", formatDate(price.observed_at), price.source_label].filter(Boolean).join(" · ")}</small>}
                         </div>
                       </div>)}
-                      {message.results.some((result) => result.price) && <div className="result-source"><ShieldCheck size={13}/> Source et date affichées selon le relevé disponible.</div>}
+                      {message.results.some((result) => result.price) && <div className="result-source"><ShieldCheck size={13}/> Prix issu d'un relevé vérifié. Consulte la date et la source affichées.</div>}
                     </div>}
                   </div>
                 </article>
