@@ -206,7 +206,7 @@ export default function Home() {
                   <div className="message-content">
                     <div className="message-bubble">{message.text}</div>
                     {message.results && message.results.length > 0 && <div className="chat-results">
-                      {message.results.map(({ item, price }) => <div className="chat-result" key={item.id}>
+                      {message.results.map(({ item, price, range }) => <div className="chat-result" key={item.id}>
                         <img src={photoForItem(item)} alt={item.name_fr} loading="lazy"/>
                         <div className="chat-result-info"><strong>{item.name_fr}</strong>{item.name_ar && <span lang="ar" dir="rtl">{item.name_ar}</span>}<small>{item.unit_fr || "Unité non précisée"}</small></div>
                         <div className="chat-result-price">
