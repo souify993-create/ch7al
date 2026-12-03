@@ -1,38 +1,37 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Flame, Gem, Fuel, Wheat, Fish, Coffee, CarFront, Droplets, Search, MapPin, X, Sparkles, TrendingUp, Clock3 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Bell, CarFront, CheckCircle2, Coffee, Droplets, Fish, Fuel, Gem, MapPin, Mic, Send, Wheat, X, Sparkles, Clock3, ShieldCheck } from "lucide-react";
 import { loadCh7alCatalog, type VerifiedPrice } from "@/lib/ch7al-data";
 
 type Item = {
-  id: string; name: string; ar: string; price: string; unit: string; change: string;
-  trend: "up" | "down" | "steady"; icon: typeof Flame; color: string; note: string;
-  detail: string; source: string;
+  id: string; name: string; ar: string; unit: string; icon: typeof Fuel;
+  tone: string; category: "product" | "service"; description: string;
 };
 const items: Item[] = [
-  { id:"fuel", name:"GasOil", ar:"الغازوال", price:"13.20", unit:"DH / litre", change:"+0.20", trend:"up", icon:Fuel, color:"amber", note:"Prix indicatif", detail:"Suivez les variations du carburant près de chez vous et comparez les stations.", source:"Donnée illustrative — à vérifier" },
-  { id:"gold", name:"Or 18K", ar:"الذهب", price:"690", unit:"DH / gramme", change:"+1.4%", trend:"up", icon:Gem, color:"gold", note:"Marché", detail:"Repère indicatif pour l'or 18 carats. Le prix réel varie selon le bijoutier et la finition.", source:"Donnée illustrative — à vérifier" },
-  { id:"bread", name:"Pain", ar:"الخبز", price:"1.50", unit:"DH / unité", change:"Stable", trend:"steady", icon:Wheat, color:"sand", note:"Prix quotidien", detail:"Le prix peut varier selon le poids, la boulangerie et la ville.", source:"Donnée illustrative — à vérifier" },
-  { id:"gas", name:"Gaz butane", ar:"بوطا", price:"50", unit:"DH / bouteille", change:"Stable", trend:"steady", icon:Flame, color:"red", note:"Bouteille 12 kg", detail:"Repère indicatif pour une bouteille domestique de 12 kg.", source:"Donnée illustrative — à vérifier" },
-  { id:"sardines", name:"Sardines", ar:"السردين", price:"18", unit:"DH / kg", change:"−2 DH", trend:"down", icon:Fish, color:"ocean", note:"Marché", detail:"Le prix dépend de la fraîcheur, du port et du marché local.", source:"Donnée illustrative — à vérifier" },
-  { id:"coffee", name:"Café", ar:"القهوة", price:"16", unit:"DH / 250 g", change:"+0.50", trend:"up", icon:Coffee, color:"coffee", note:"Commerce", detail:"Prix indicatif pour un paquet de café courant.", source:"Donnée illustrative — à vérifier" },
-  { id:"olive", name:"Huile d'olive", ar:"زيت الزيتون", price:"85", unit:"DH / litre", change:"Stable", trend:"steady", icon:Droplets, color:"green", note:"Produit local", detail:"Le prix dépend de la variété, de la récolte et de la qualité.", source:"Donnée illustrative — à vérifier" },
-  { id:"rental", name:"Location voiture", ar:"كراء السيارات", price:"250", unit:"DH / jour", change:"Dès", trend:"steady", icon:CarFront, color:"violet", note:"Service", detail:"Tarif de départ illustratif. Comparez les agences, assurances et conditions.", source:"Donnée illustrative — à vérifier" }
+  { id:"fuel", name:"Gasoil", ar:"الغازوال", unit:"DH / litre", icon:Fuel, tone:"fuel", category:"product", description:"Le prix du gasoil varie selon la station et la ville. Consultez uniquement les observations vérifiées." },
+  { id:"gold", name:"Gold 24K", ar:"الذهب", unit:"DH / gramme", icon:Gem, tone:"gold", category:"product", description:"Repère du cours de l'or. Le prix final dépend du poids, du travail et du vendeur." },
+  { id:"bread", name:"Bread", ar:"الخبز", unit:"DH / unité", icon:Wheat, tone:"bread", category:"product", description:"Comparez les prix du pain selon le format et le commerce." },
+  { id:"sardines", name:"Sardines", ar:"السردين", unit:"DH / kg", icon:Fish, tone:"fish", category:"product", description:"Le prix dépend de la fraîcheur, du port et du marché local." },
+  { id:"gas", name:"Butagaz", ar:"بوطا", unit:"DH / bouteille", icon:Fuel, tone:"gas", category:"product", description:"Prix indicatif de la bouteille de gaz domestique. Vérifiez le format et le lieu." },
+  { id:"coffee", name:"Coffee", ar:"القهوة", unit:"DH / verre", icon:Coffee, tone:"coffee", category:"product", description:"Le prix varie selon le café et l'établissement." },
+  { id:"tomatoes", name:"Tomatoes", ar:"مطيشة", unit:"DH / kg", icon:Wheat, tone:"tomato", category:"product", description:"Le prix des tomates évolue selon la saison et le marché." },
+  { id:"olive", name:"Olive Oil", ar:"زيت الزيتون", unit:"DH / litre", icon:Droplets, tone:"olive", category:"product", description:"Le prix dépend de la variété, de la récolte et de la qualité." },
+  { id:"eur-mad", name:"EUR / MAD", ar:"اليورو", unit:"DH / euro", icon:Gem, tone:"currency", category:"product", description:"Taux de change à consulter auprès d'une source actualisée." },
+  { id:"rental", name:"Car Rental", ar:"كراء السيارات", unit:"DH / day", icon:CarFront, tone:"rental", category:"service", description:"Comparez le tarif journalier, l'assurance, le dépôt de garantie et les conditions de location." }
 ];
 
 export default function Home() {
   const [active, setActive] = useState<Item | null>(null);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Tout");
+  const [message, setMessage] = useState("");
   const [verifiedPrices, setVerifiedPrices] = useState<Record<string, VerifiedPrice>>({});
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [slide, setSlide] = useState(1);
   useEffect(() => {
     let mounted = true;
-    loadCh7alCatalog()
-      .then(({ latestPrices }) => {
-        if (mounted) { setVerifiedPrices(latestPrices); setCatalogStatus("ready"); }
-      })
-      .catch(() => { if (mounted) setCatalogStatus("error"); });
+    loadCh7alCatalog().then(({ latestPrices }) => {
+      if (mounted) { setVerifiedPrices(latestPrices); setCatalogStatus("ready"); }
+    }).catch(() => { if (mounted) setCatalogStatus("error"); });
     return () => { mounted = false; };
   }, []);
   useEffect(() => {
@@ -40,44 +39,74 @@ export default function Home() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const visible = items.filter(x => (category === "Tout" || (category === "Produits" ? x.id !== "rental" : x.id === "rental")) && (x.name.toLowerCase().includes(query.toLowerCase()) || x.ar.includes(query)));
-  return <main className={active ? "app has-active" : "app"}>
-    <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-    <header className="topbar">
-      <a className="brand" href="#"><span className="brand-mark">ش</span><span><b>CH7AL</b><small>شحال كاين؟</small></span></a>
-      <div className="location"><MapPin size={14}/><span>Maroc</span><span className="location-dot"/></div>
-      <button className="lang">FR <span>⌄</span></button>
-    </header>
-    <section className="hero">
-      <div className="eyebrow"><span/> LE MAROC AU QUOTIDIEN <span/></div>
-      <h1>La vie a un prix.<br/><em>Connaissez-le.</em></h1>
-      <p>Les prix du quotidien, les bons repères, au même endroit.</p>
-      <div className="searchbox"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher un produit, un service..."/><kbd>⌘ K</kbd></div>
-    </section>
-    <section className="market">
-      <div className="section-head"><div><span className="section-kicker">LE BAROMÈTRE</span><h2>Les essentiels</h2></div><span className="updated"><span/> Repères indicatifs</span></div>
-      <div className="filters">{["Tout","Produits","Services"].map(c=><button key={c} onClick={()=>setCategory(c)} className={category===c?"filter selected":"filter"}>{c}</button>)}</div>
-      <div className="grid">{visible.map((item,i)=>{const Icon=item.icon; return <button key={item.id} className={`price-card ${item.color} ${active?.id===item.id?"chosen":""}`} style={{"--delay":`${i*55}ms`} as React.CSSProperties} onClick={()=>setActive(item)}>
-        <div className="card-top"><span className="card-icon"><Icon size={19}/></span><span className="card-ar" lang="ar">{item.ar}</span></div>
-        <div className="card-label">{item.name}</div><div className="price"><strong>{verifiedPrices[item.id] ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(verifiedPrices[item.id].amount) : "—"}</strong>{verifiedPrices[item.id] && <span>DH</span>}</div>
-        <div className="card-bottom"><span>{item.unit}</span><span className={item.trend==="up"?"change up":item.trend==="down"?"change down":"change"}>{item.trend==="up"?<ArrowUpRight size={13}/>:item.trend==="down"?<ArrowDownRight size={13}/>:<span className="stable-dot"/>}{verifiedPrices[item.id] ? (verifiedPrices[item.id].city || "Vérifié") : "Non coté"}</span></div>
-        <span className="card-glint"/>
-      </button>})}</div>
-      {visible.length===0 && <div className="empty">Aucun résultat pour « {query} ».</div>}
-    </section>
-    <footer><span>© CH7AL 2026</span><span>Fait avec <b>♥</b> au Maroc</span><span className="footer-status"><i/> {catalogStatus === "loading" ? "Chargement du catalogue" : catalogStatus === "error" ? "Connexion indisponible" : "Prix vérifiés uniquement"}</span></footer>
-    <div className={active?"focus-layer open":"focus-layer"} onClick={()=>setActive(null)} aria-hidden={!active}/>
-    {active && <section className="detail-panel" role="dialog" aria-modal="true" aria-label={active.name}>
-      <button className="close" onClick={()=>setActive(null)} aria-label="Fermer"><X size={19}/></button>
-      <div className={`detail-orb ${active.color}`}>{(()=>{const I=active.icon; return <I size={36}/>})()}</div>
-      <div className="detail-kicker"><Sparkles size={13}/> FICHE PRODUIT</div>
-      <h2>{active.name} <span lang="ar">{active.ar}</span></h2>
-      <div className="detail-price"><strong>{verifiedPrices[active.id] ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(verifiedPrices[active.id].amount) : "—"}</strong>{verifiedPrices[active.id] && <span>DH</span>}</div><p className="detail-unit">{active.unit}{verifiedPrices[active.id]?.city ? ` · ${verifiedPrices[active.id].city}` : ""}</p>
-      <div className="detail-divider"/>
-      <p className="detail-description">{active.detail}</p>
-      <div className="detail-meta"><span><Clock3 size={14}/> {verifiedPrices[active.id] ? new Date(verifiedPrices[active.id].observed_at).toLocaleDateString("fr-MA") : "Aucune cotation vérifiée"}</span><span><TrendingUp size={14}/> {active.note}</span></div>
-      <div className="source-note"><i/> {verifiedPrices[active.id] ? (verifiedPrices[active.id].source_label || "Observation vérifiée") : "Les prix apparaîtront après validation d’une observation."}</div>
-      <button className="back-button" onClick={()=>setActive(null)}><ArrowLeft size={16}/> Retour aux essentiels</button>
+  const rental = items.find(item => item.id === "rental")!;
+  const activePrice = active ? verifiedPrices[active.id] : undefined;
+  const formatPrice = (id: string) => verifiedPrices[id] ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(verifiedPrices[id].amount) : "—";
+  const visibleItems = useMemo(() => items.slice(0, 9), []);
+  return <main className="ch7al-scene">
+    <div className="souk-backdrop" aria-hidden="true">
+      <div className="souk-lights"/><div className="souk-lantern lantern-left"/><div className="souk-lantern lantern-right"/>
+      <div className="souk-stall stall-left"/><div className="souk-stall stall-right"/><div className="souk-ground"/>
+    </div>
+    <div className="scene-vignette"/>
+    <div className="phone-stage">
+      <div className="phone-shell">
+        <div className="phone-screen">
+          <div className="phone-status"><span>9:41</span><span className="status-icons">●  ▮▮  ▰</span></div>
+          <header className="ch7al-header">
+            <div className="ch7al-brand-seal"><span>✦</span></div>
+            <div className="ch7al-wordmark"><strong>CH7AL</strong><small>PAY WHAT LOCAL PAYS</small></div>
+            <span className="dh-token">DH</span>
+            <button className="phone-lang" aria-label="Langue">FR⌄</button>
+          </header>
+          <div className="phone-intro"><span className="intro-kicker">✧ LE MAROC, AU JUSTE PRIX ✧</span><h1>Know the <em>local price.</em></h1><p>Les bons repères, partout au Maroc.</p></div>
+          <div className="market-strip"><span>PRIX DU QUOTIDIEN</span><span className={catalogStatus === "ready" ? "live-state" : "live-state pending"}><i/> {catalogStatus === "ready" ? "DONNÉES VÉRIFIÉES" : catalogStatus === "error" ? "HORS LIGNE" : "ACTUALISATION"}</span></div>
+          <div className="card-carousel">
+            <button className="carousel-nudge" onClick={() => setSlide((slide + 3) % 4)} aria-label="Défiler vers la gauche">‹</button>
+            <div className="trading-grid">
+              {visibleItems.map((item, index) => {
+                const Icon = item.icon;
+                const price = verifiedPrices[item.id];
+                return <button key={item.id} className={`trading-card tone-${item.tone}`} onClick={() => setActive(item)} style={{"--card-order": index} as React.CSSProperties}>
+                  <span className="trading-corner corner-tl"/><span className="trading-corner corner-br"/>
+                  <span className="trading-icon"><Icon size={22}/></span>
+                  <span className="trading-name">{item.name}</span>
+                  <strong className="trading-price">{formatPrice(item.id)}<small>{price ? " DH" : ""}</small></strong>
+                  <span className="trading-unit">{item.unit}</span>
+                  <span className="trading-foot">{price?.city || (price ? "✓ VERIFIED" : "NOT YET LISTED")}</span>
+                  <span className="trading-shine"/>
+                </button>;
+              })}
+            </div>
+          </div>
+          <div className="carousel-pagination" aria-label="Pagination">
+            {[0,1,2,3].map(dot => <button key={dot} className={slide === dot ? "page-dot active" : "page-dot"} onClick={() => setSlide(dot)} aria-label={`Page ${dot+1}`}/>)}
+          </div>
+          <button className="rental-shortcut" onClick={() => setActive(rental)}><CarFront size={15}/><span>Comparer les prix de location de voiture</span><span>›</span></button>
+          <div className="chat-composer">
+            <button className="voice-button" aria-label="Microphone"><Mic size={18}/></button>
+            <input value={message} onChange={e => setMessage(e.target.value)} onKeyDown={e => { if(e.key === "Enter" && message.trim()) { setActive(rental); setMessage(""); } }} placeholder="Ask anything about local prices…"/>
+            <button className="send-button" onClick={() => { if(message.trim()) { setActive(rental); setMessage(""); } }} aria-label="Envoyer"><Send size={16}/></button>
+          </div>
+          <div className="home-indicator"/>
+        </div>
+      </div>
+      <div className="phone-reflection"/>
+    </div>
+    <div className="scene-caption"><span>CH7AL</span><i/> THE LOCAL PRICE COMPANION <i/><span>MAROC</span></div>
+    <div className={active ? "focus-scrim visible" : "focus-scrim"} onClick={() => setActive(null)}/>
+    {active && <section className="price-focus-card" role="dialog" aria-modal="true" aria-label={active.name}>
+      <button className="focus-close" onClick={() => setActive(null)} aria-label="Fermer"><X size={19}/></button>
+      <div className="focus-car-art"><div className="car-glow"/><CarFront size={76}/></div>
+      <div className="focus-topline"><span className="fair-pill"><ShieldCheck size={12}/> LOCAL FAIR PRICE</span><span className="focus-category">{active.category === "service" ? "SERVICE" : "PRODUCT"}</span></div>
+      <div className="focus-title">{active.name.toUpperCase()} <span>•</span> <strong>{formatPrice(active.id)} {activePrice ? "DH" : ""}{active.id === "rental" ? "/day" : ""}</strong></div>
+      <p className="focus-ar" lang="ar">{active.ar}</p>
+      <p className="focus-description">{active.description}</p>
+      <div className="focus-range"><span>LOCAL PRICE</span><strong>{activePrice ? `${formatPrice(active.id)} DH` : "No verified quote yet"}</strong><small>{activePrice?.city || "Aucune ville confirmée"}</small></div>
+      <div className="tourist-warning"><Sparkles size={14}/> Comparez toujours les conditions et les frais supplémentaires.</div>
+      <div className="agency-box"><strong>PRICE CHECKLIST</strong><span>✓ Tarif journalier clairement affiché</span><span>✓ Assurance et kilométrage précisés</span><span>✓ Dépôt de garantie confirmé par écrit</span></div>
+      <div className="focus-actions"><button className="ask-button" onClick={() => { setActive(null); document.querySelector<HTMLInputElement>(".chat-composer input")?.focus(); }}>Ask Ch7al</button><button className="alert-button" onClick={() => setActive(null)}><Bell size={15}/> Set Alert</button></div>
+      <div className="focus-source"><CheckCircle2 size={13}/> {activePrice ? `Verified observation · ${new Date(activePrice.observed_at).toLocaleDateString("fr-MA")}` : "Verified community prices only — no invented figures."}</div>
     </section>}
   </main>;
 }
