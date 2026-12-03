@@ -34,7 +34,7 @@ function photoForItem(item: CatalogItem) {
   return photoFallback;
 }
 const quickQuestions = [
-  { label: "ثمن الطماطم", query: "شحال ثمن الطماطم؟", slug: "tomatoes" },
+  { label: "ثمن البرتقال", query: "شحال ثمن البرتقال؟", slug: "oranges" },
   { label: "ثمن البوطة", query: "شحال ثمن قنينة الغاز؟", slug: "gas" },
   { label: "ثمن السردين", query: "شحال ثمن السردين؟", slug: "sardines" },
   { label: "ثمن الخبز", query: "شحال ثمن الخبز؟", slug: "bread" }
