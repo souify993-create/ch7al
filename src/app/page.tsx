@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Flame, Gem, Fuel, Wheat, Fish, Coffee, CarFront, Droplets, Search, MapPin, X, Sparkles, TrendingUp, Clock3 } from "lucide-react";\nimport { loadCh7alCatalog, type VerifiedPrice } from "@/lib/ch7al-data";
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Flame, Gem, Fuel, Wheat, Fish, Coffee, CarFront, Droplets, Search, MapPin, X, Sparkles, TrendingUp, Clock3 } from "lucide-react";
+import { loadCh7alCatalog, type VerifiedPrice } from "@/lib/ch7al-data";
 
 type Item = {
   id: string; name: string; ar: string; price: string; unit: string; change: string;
