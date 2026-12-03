@@ -93,7 +93,7 @@ function findContactMatches(question: string, contacts: ServiceContact[]): Servi
     telecom: ["اتصالات", "اتصالات المغرب", "اورنج", "orange", "انوي", "inwi"]
   };
   const terms = [...new Set([
-    ...q.split(/\\s+/).filter((token) => token.length > 1 && !stopWords.has(token)),
+    ...q.split(/\s+/).filter((token) => token.length > 1 && !stopWords.has(token)),
     ...Object.values(aliases).flat().filter((alias) => q.includes(normalize(alias))).map(normalize)
   ])];
   return contacts.map((contact) => {
@@ -220,7 +220,7 @@ export default function Home() {
                     </div>}
                     {message.contacts && message.contacts.length > 0 && <div className="chat-contacts">
                       {message.contacts.map((contact) => {
-                        const safePhone = contact.phone?.replace(/[^\\d+]/g, "");
+                        const safePhone = contact.phone?.replace(/[^\d+]/g, "");
                         const safeWhatsApp = contact.whatsapp_url?.startsWith("https://wa.me/") ? contact.whatsapp_url : null;
                         return <div className="chat-contact" key={contact.source_record_id}>
                           <div className="contact-copy"><strong>{contact.name_ar}</strong>{contact.note_ar && <small>{contact.note_ar}</small>}</div>
