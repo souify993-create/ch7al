@@ -1,154 +1,177 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, CheckCircle2, ChevronDown, Clock3, Coffee, Droplets, Fish, Fuel, Gem, Search, ShieldCheck, Wheat, X, CarFront, Package } from "lucide-react";
+import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUp, Check, MessageCircle, Search, ShieldCheck } from "lucide-react";
 import { loadCh7alCatalog, type VerifiedPrice } from "@/lib/ch7al-data";
 
-type Item = {
-  id: string; name: string; ar: string; unit: string; icon: typeof Fuel;
-  category: "Essentiels" | "Alimentation" | "Marché" | "Services";
-  description: string;
+type CatalogItem = {
+  id: string; slug: string; name_fr: string; name_ar: string | null;
+  unit_fr: string | null; description_fr: string | null; category_id: string | null;
 };
-const items: Item[] = [
-  { id:"fuel", name:"Gasoil", ar:"الغازوال", unit:"DH / litre", icon:Fuel, category:"Essentiels", description:"Le prix du gasoil peut varier selon la station et la ville. Comparez les relevés récents avant de faire le plein." },
-  { id:"gas", name:"Butane", ar:"قنينة الغاز", unit:"DH / bouteille", icon:Package, category:"Essentiels", description:"Le prix dépend du format de la bouteille et du point de vente." },
-  { id:"bread", name:"Pain", ar:"الخبز", unit:"DH / unité", icon:Wheat, category:"Alimentation", description:"Comparez les prix selon le format, le quartier et le type de commerce." },
-  { id:"coffee", name:"Café", ar:"القهوة", unit:"DH / verre", icon:Coffee, category:"Alimentation", description:"Le prix varie selon l'établissement et le type de café." },
-  { id:"sardines", name:"Sardines", ar:"السردين", unit:"DH / kg", icon:Fish, category:"Marché", description:"Le prix dépend de la fraîcheur, de la saison et du marché local." },
-  { id:"tomatoes", name:"Tomates", ar:"مطيشة", unit:"DH / kg", icon:Wheat, category:"Marché", description:"Les prix évoluent selon la saison, la provenance et le marché." },
-  { id:"olive", name:"Huile d'olive", ar:"زيت الزيتون", unit:"DH / litre", icon:Droplets, category:"Marché", description:"Le prix dépend de la variété, de la récolte et de la qualité." },
-  { id:"gold", name:"Or 24 carats", ar:"الذهب عيار 24", unit:"DH / gramme", icon:Gem, category:"Marché", description:"Le cours de référence ne comprend pas nécessairement les frais de fabrication ni la marge du vendeur." },
-  { id:"eur-mad", name:"Euro / Dirham", ar:"اليورو / الدرهم", unit:"DH / euro", icon:ArrowUpRight, category:"Essentiels", description:"Le taux appliqué peut varier selon la banque ou le bureau de change." },
-  { id:"rental", name:"Location de voiture", ar:"كراء السيارات", unit:"DH / jour", icon:CarFront, category:"Services", description:"Comparez le tarif, l'assurance, le kilométrage, le dépôt de garantie et les conditions du contrat." }
-];
+type PriceResult = { item: CatalogItem; price?: VerifiedPrice };
+type ChatMessage = { id: number; role: "user" | "assistant"; text: string; results?: PriceResult[] };
 
-const filters = ["Tout", "Essentiels", "Alimentation", "Marché", "Services"] as const;
+const productPhotos: Record<string, string> = {
+  tomatoes: "https://cdn.telquel.ma/content/uploads/2026/04/22c247b94a8ad1a38d443aa9a19b7a1d.jpg",
+  gas: "https://cdn.telquel.ma/content/uploads/2014/07/bonbonnes-gaz-rouge.jpg",
+  olive: "https://www.arganit.com/cdn/shop/articles/discovering-the-health-benefits-of-moroccan-olive-oil-why-its-a-kitchen-essential-benefits-of-moroccan-olive-oil-moroccan-olive-oil-benefits-morocco-olive-oil-benefits-moroccan-olive.png?v=1767652549&width=1100",
+  sardines: "https://www.nkosiagro.com/cdn/shop/files/sardines-a-lhuile-anny-vendu-par-lot-4759593.webp?v=1773003875",
+  bread: "https://lopinion.ma/media/uploads/73632939-51234862.jpg?v=1687363692",
+  coffee: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=900&q=85",
+  fuel: "https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=900&q=85",
+  gold: "https://images.unsplash.com/photo-1610375461246-83df859d849d?auto=format&fit=crop&w=900&q=85",
+  rental: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=85",
+  "eur-mad": "https://images.unsplash.com/photo-1561414927-6d86591d0c4f?auto=format&fit=crop&w=900&q=85"
+};
+const photoFallback = "https://cdn.telquel.ma/content/uploads/2026/04/22c247b94a8ad1a38d443aa9a19b7a1d.jpg";
+const quickQuestions = [
+  { label: "ثمن الطماطم", query: "شحال ثمن الطماطم؟", slug: "tomatoes" },
+  { label: "ثمن البوطة", query: "شحال ثمن قنينة الغاز؟", slug: "gas" },
+  { label: "ثمن السردين", query: "شحال ثمن السردين؟", slug: "sardines" },
+  { label: "ثمن الخبز", query: "شحال ثمن الخبز؟", slug: "bread" }
+];
+const normalize = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[؟?،,.:;!]/g, " ").trim();
+const stopWords = new Set(["ch7al", "chhal", "combien", "prix", "price", "de", "du", "la", "le", "les", "des", "pour", "au", "en", "maroc", "f", "fi", "ثمن", "شحال", "بشحال", "ديال", "في", "ف", "واش", "هو", "هي"]);
+
+function findMatches(question: string, items: CatalogItem[]): CatalogItem[] {
+  const q = normalize(question);
+  const aliases: Record<string, string[]> = {
+    gas: ["gaz", "butane", "bouteille", "bonbonne", "بوطة", "بوطا", "الغاز", "قنينة"],
+    tomatoes: ["tomate", "tomates", "maticha", "مطيشة", "طماطم"],
+    sardines: ["sardine", "sardines", "sardin", "السردين", "سردين"],
+    bread: ["pain", "khobz", "خبز", "الخبز"],
+    fuel: ["gasoil", "diesel", "carburant", "mazot", "مازوط", "الغازوال"],
+    olive: ["huile olive", "huile d olive", "zit zitoun", "زيت الزيتون", "زيت"],
+    coffee: ["cafe", "قهوة", "القهوة"],
+    gold: ["or", "gold", "ذهب", "الذهب"],
+    rental: ["location voiture", "كراء السيارات", "كراء طوموبيل"]
+  };
+  const tokens = q.split(/\s+/).filter((token) => token.length > 1 && !stopWords.has(token));
+  const scored = items.map((item) => {
+    const slug = normalize(item.slug);
+    const name = normalize(item.name_fr || "");
+    const arabic = item.name_ar || "";
+    const alias = (aliases[item.slug] || []).map(normalize);
+    let score = 0;
+    if (q.includes(name) || q.includes(slug)) score += 8;
+    if (arabic && question.includes(arabic)) score += 8;
+    for (const word of tokens) {
+      if (name.includes(word) || slug.includes(word) || arabic.includes(word)) score += 3;
+      if (alias.some((entry) => entry.includes(word) || word.includes(entry))) score += 4;
+    }
+    if (aliases[item.slug]?.some((entry) => q.includes(normalize(entry)))) score += 7;
+    return { item, score };
+  }).filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score);
+  if (!scored.length) return [];
+  const topScore = scored[0].score;
+  return scored.filter((entry) => entry.score >= Math.max(3, topScore - 2)).slice(0, 3).map((entry) => entry.item);
+}
 
 export default function Home() {
-  const [active, setActive] = useState<Item | null>(null);
-  const [verifiedPrices, setVerifiedPrices] = useState<Record<string, VerifiedPrice>>({});
-  const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<(typeof filters)[number]>("Tout");
+  const [catalog, setCatalog] = useState<CatalogItem[]>([]);
+  const [prices, setPrices] = useState<Record<string, VerifiedPrice>>({});
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [sending, setSending] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let mounted = true;
-    loadCh7alCatalog().then(({ latestPrices }) => {
-      if (mounted) { setVerifiedPrices(latestPrices); setCatalogStatus("ready"); }
-    }).catch(() => { if (mounted) setCatalogStatus("error"); });
+    loadCh7alCatalog().then(({ items, latestPrices }) => {
+      if (!mounted) return;
+      setCatalog(items as CatalogItem[]);
+      setPrices(latestPrices);
+      setStatus("ready");
+    }).catch(() => { if (mounted) setStatus("error"); });
     return () => { mounted = false; };
   }, []);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setActive(null); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, sending]);
 
-  const visibleItems = useMemo(() => items.filter((item) => {
-    const matchesFilter = filter === "Tout" || item.category === filter;
-    const term = search.trim().toLocaleLowerCase();
-    const matchesSearch = !term || item.name.toLocaleLowerCase().includes(term) || item.ar.includes(term) || item.category.toLocaleLowerCase().includes(term);
-    return matchesFilter && matchesSearch;
-  }), [filter, search]);
+  const verifiedCount = useMemo(() => Object.keys(prices).length, [prices]);
+  const sendQuestion = (value: string) => {
+    const question = value.trim();
+    if (!question || sending) return;
+    setInput("");
+    setMessages((current) => [...current, { id: Date.now(), role: "user", text: question }]);
+    setSending(true);
+    window.setTimeout(() => {
+      const matches = findMatches(question, catalog);
+      const results = matches.map((item) => ({ item, price: prices[item.slug] }));
+      let answer = "";
+      if (status === "loading") answer = "كنحمّل دابا آخر المعطيات الموثّقة. عاود جرّب بعد لحظات.";
+      else if (status === "error") answer = "ما قدرتش نتاصل بقاعدة الأسعار دابا. جرّب من جديد بعد شوية.";
+      else if (!matches.length) answer = "ما لقيتش هاد المنتوج فكتالوج الأسعار حالياً. جرّب تكتب اسم المنتوج بطريقة أخرى، أو اختار واحد من الاقتراحات.";
+      else if (results.every((result) => !result.price)) answer = "لقيت المنتوج فكتالوج CH7AL، ولكن مازال ما عندناش عليه ثمن موثّق. ما غاديش نعطيك رقم غير مؤكد.";
+      else answer = "ها شنو كاين عندنا فآخر المعطيات الموثّقة. الثمن مرتبط بالمدينة وتاريخ الرصد، وممكن يتبدل من محل لآخر.";
+      setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", text: answer, results }]);
+      setSending(false);
+    }, 180);
+  };
 
-  const formatPrice = (price?: VerifiedPrice) => price
-    ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(price.amount)
-    : null;
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); sendQuestion(input); };
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendQuestion(input); }
+  };
+  const formatPrice = (price?: VerifiedPrice) => price ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(price.amount) : null;
 
   return (
-    <main className="ch7al-site">
-      <header className="site-header">
-        <div className="header-inner">
-          <a className="brand-lockup" href="/" aria-label="CH7AL accueil">
-            <span className="brand-symbol">ش</span>
-            <span className="brand-copy"><strong>CH7AL</strong><small>LE JUSTE PRIX, AU MAROC</small></span>
-          </a>
-          <nav className="main-nav" aria-label="Navigation principale">
-            <a className="nav-active" href="#prices">Prix du quotidien</a>
-            <a href="#method">Notre méthode</a>
-          </nav>
-          <div className="header-tools">
-            <span className="country-label"><span className="country-dot"/> Maroc</span>
-            <span className="language-label">FR <ChevronDown size={13}/></span>
-          </div>
-        </div>
+    <main className="chat-app">
+      <header className="chat-header">
+        <a className="chat-brand" href="/" aria-label="CH7AL accueil"><span className="chat-brand-mark">ش</span><span className="chat-brand-name">CH7AL</span></a>
+        <p>Le juste prix, sans détour.</p>
       </header>
-
-      <section className="hero-section">
-        <div className="hero-inner">
-          <div className="hero-copy">
-            <div className="eyebrow"><span/> LE REPÈRE DES PRIX AU MAROC</div>
-            <h1>Le vrai prix.<br/><span>En toute transparence.</span></h1>
-            <p>Comparez les prix du quotidien et repérez ce qui est juste, où que vous soyez au Maroc.</p>
-            <a className="hero-link" href="#prices">Explorer les prix <ArrowUpRight size={16}/></a>
-          </div>
-          <div className="hero-aside" aria-label="Statut des données">
-            <div className="aside-mark"><ShieldCheck size={25}/></div>
-            <strong>La confiance avant le chiffre.</strong>
-            <p>Seules les observations contrôlées sont publiées. Pas de prix inventés, pas de fausses moyennes.</p>
-            <div className={`data-status ${catalogStatus}`}><span/>{catalogStatus === "ready" ? "Catalogue synchronisé" : catalogStatus === "error" ? "Données temporairement indisponibles" : "Synchronisation du catalogue"}</div>
-          </div>
+      <section className="chat-workspace" aria-label="Assistant CH7AL">
+        <div className={messages.length ? "conversation has-messages" : "conversation"} ref={scrollRef}>
+          {messages.length === 0 ? (
+            <div className="welcome-screen">
+              <div className="welcome-symbol"><MessageCircle size={23}/></div>
+              <span className="welcome-eyebrow">CH7AL · PRIX AU MAROC</span>
+              <h1>شحال بغيتي تعرف؟</h1>
+              <p>سول على ثمن أي حاجة فالمغرب، ونقلبو ليك فالمعطيات المتوفرة والموثّقة.</p>
+              <div className="quick-questions">
+                {quickQuestions.map((question) => <button key={question.slug} className="quick-question" onClick={() => sendQuestion(question.query)}><img src={productPhotos[question.slug] || photoFallback} alt="" loading="lazy"/><span>{question.label}</span></button>)}
+              </div>
+              <div className="welcome-footnote"><ShieldCheck size={14}/> الأثمنة غير الموثّقة ما كنظهروهاش كحقائق.</div>
+            </div>
+          ) : (
+            <div className="message-list">
+              {messages.map((message) => (
+                <article className={message.role === "user" ? "message-row user-message" : "message-row assistant-message"} key={message.id}>
+                  {message.role === "assistant" && <div className="assistant-avatar">ش</div>}
+                  <div className="message-content">
+                    <div className="message-bubble">{message.text}</div>
+                    {message.results && message.results.length > 0 && <div className="chat-results">
+                      {message.results.map(({ item, price }) => <div className="chat-result" key={item.id}>
+                        <img src={productPhotos[item.slug] || photoFallback} alt={item.name_fr} loading="lazy"/>
+                        <div className="chat-result-info"><strong>{item.name_fr}</strong>{item.name_ar && <span lang="ar" dir="rtl">{item.name_ar}</span>}<small>{item.unit_fr || "Unité non précisée"}</small></div>
+                        <div className="chat-result-price">
+                          {price ? <><strong>{formatPrice(price)} <small>DH</small></strong><span><Check size={11}/> Vérifié</span></> : <strong className="no-price">À confirmer</strong>}
+                          {price && <small className="result-city">{price.city || "Maroc"}</small>}
+                        </div>
+                      </div>)}
+                      {message.results.some((result) => result.price) && <div className="result-source"><ShieldCheck size={13}/> Source et date affichées selon le relevé disponible.</div>}
+                    </div>}
+                  </div>
+                </article>
+              ))}
+              {sending && <div className="message-row assistant-message"><div className="assistant-avatar">ش</div><div className="typing-indicator"><i/><i/><i/></div></div>}
+            </div>
+          )}
+        </div>
+        <div className="composer-area">
+          {messages.length > 0 && <div className="composer-hint"><span className={status === "ready" ? "status-dot ready" : "status-dot"}/>{status === "ready" ? verifiedCount + " relevé(s) de prix vérifié(s) disponibles" : status === "error" ? "Connexion aux prix indisponible" : "Synchronisation des prix…"}</div>}
+          <form className="chat-composer" onSubmit={handleSubmit}>
+            <Search size={19} className="composer-search-icon"/>
+            <input value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="سول على الثمن… / Rechercher un prix" aria-label="Votre question sur les prix"/>
+            <button type="submit" disabled={!input.trim() || sending} aria-label="Envoyer la question"><ArrowUp size={19}/></button>
+          </form>
+          <p className="composer-disclaimer">CH7AL كيعرض غير الأثمنة المتوفرة فقاعدة البيانات. ماشي كل الأثمنة كتكون متاحة فكل مدينة.</p>
         </div>
       </section>
-
-      <section className="prices-section" id="prices">
-        <div className="section-heading">
-          <div><span className="section-eyebrow">SUIVI DES PRIX</span><h2>Les prix du quotidien</h2><p>Un aperçu clair des repères disponibles au Maroc.</p></div>
-          <div className="verified-legend"><CheckCircle2 size={15}/> Prix vérifiés uniquement</div>
-        </div>
-        <div className="catalog-toolbar">
-          <div className="filter-tabs" role="group" aria-label="Filtrer par catégorie">
-            {filters.map((value) => <button key={value} className={filter === value ? "filter-tab selected" : "filter-tab"} onClick={() => setFilter(value)}>{value}</button>)}
-          </div>
-          <label className="catalog-search"><Search size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher un produit…"/><kbd>⌘ K</kbd></label>
-        </div>
-
-        <div className="price-grid">
-          {visibleItems.map((item) => {
-            const Icon = item.icon;
-            const price = verifiedPrices[item.id];
-            return <button className="price-tile" key={item.id} onClick={() => setActive(item)}>
-              <div className="tile-top"><span className="tile-icon"><Icon size={19}/></span><span className="tile-category">{item.category}</span></div>
-              <div className="tile-name-row"><strong>{item.name}</strong><span lang="ar" dir="rtl">{item.ar}</span></div>
-              <div className="tile-price">{formatPrice(price) ? <><strong>{formatPrice(price)}</strong><span>DH</span></> : <strong className="price-pending">À confirmer</strong>}</div>
-              <div className="tile-bottom"><span>{item.unit}</span><span className={price ? "tile-verified" : "tile-pending"}>{price ? <><CheckCircle2 size={12}/> Vérifié</> : "Pas encore de relevé"}</span></div>
-              {price && <div className="tile-meta"><span>{price.city || "Maroc"}</span><span>{new Date(price.observed_at).toLocaleDateString("fr-MA")}</span></div>}
-              <span className="tile-arrow"><ArrowUpRight size={15}/></span>
-            </button>;
-          })}
-          {visibleItems.length === 0 && <div className="empty-results">Aucun résultat pour cette recherche.</div>}
-        </div>
-      </section>
-
-      <section className="method-section" id="method">
-        <div className="method-icon"><ShieldCheck size={22}/></div>
-        <div><span className="section-eyebrow">NOTRE ENGAGEMENT</span><h2>Un prix n'est utile que s'il est fiable.</h2><p>Chaque observation est examinée avant publication. La ville, la date et la source sont affichées lorsqu'elles sont disponibles.</p></div>
-        <div className="method-note"><CheckCircle2 size={16}/><span>Transparence<br/>sur les sources</span></div>
-      </section>
-
-      <footer className="site-footer">
-        <a className="footer-brand" href="/"><span className="brand-symbol">ش</span><strong>CH7AL</strong></a>
-        <span>© {new Date().getFullYear()} CH7AL · Le juste prix, au Maroc.</span>
-        <span className="footer-status"><span/> Données communautaires vérifiées</span>
-      </footer>
-
-      {active && <>
-        <button className="modal-backdrop" aria-label="Fermer les détails" onClick={() => setActive(null)}/>
-        <section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
-          <button className="modal-close" onClick={() => setActive(null)} aria-label="Fermer"><X size={19}/></button>
-          <div className="modal-kicker"><ShieldCheck size={14}/> FICHE PRIX CH7AL</div>
-          <div className="modal-title-row"><div><span lang="ar" dir="rtl">{active.ar}</span><h2 id="detail-title">{active.name}</h2></div><span className="modal-icon">{(() => { const Icon = active.icon; return <Icon size={24}/>; })()}</span></div>
-          <div className="modal-price-block">{verifiedPrices[active.id] ? <><strong>{formatPrice(verifiedPrices[active.id])}</strong><span>DH</span></> : <strong className="price-pending">Aucun prix vérifié</strong>}<small>{active.unit}</small></div>
-          <p className="modal-description">{active.description}</p>
-          <div className="modal-facts">
-            <div><span>Zone</span><strong>{verifiedPrices[active.id]?.city || "Non renseignée"}</strong></div>
-            <div><span>Dernier relevé</span><strong>{verifiedPrices[active.id] ? new Date(verifiedPrices[active.id].observed_at).toLocaleDateString("fr-MA") : "En attente"}</strong></div>
-            <div><span>Source</span><strong>{verifiedPrices[active.id]?.source_label || "Non renseignée"}</strong></div>
-          </div>
-          <div className="modal-footnote"><CheckCircle2 size={15}/><span>CH7AL publie uniquement les observations validées.</span></div>
-        </section>
-      </>}
     </main>
   );
 }
