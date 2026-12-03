@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { ArrowUp, Check, MessageCircle, Search, ShieldCheck } from "lucide-react";
-import { loadCh7alCatalog, type VerifiedPrice } from "@/lib/ch7al-data";
+import { loadCh7alCatalog, type ReferenceRange, type ServiceContact, type VerifiedPrice } from "@/lib/ch7al-data";
 
 type CatalogItem = {
   id: string; slug: string; name_fr: string; name_ar: string | null;
   unit_fr: string | null; description_fr: string | null; category_id: string | null;
 };
-type PriceResult = { item: CatalogItem; price?: VerifiedPrice };
-type ChatMessage = { id: number; role: "user" | "assistant"; text: string; results?: PriceResult[] };
+type PriceResult = { item: CatalogItem; price?: VerifiedPrice; range?: ReferenceRange };
+type ChatMessage = { id: number; role: "user" | "assistant"; text: string; results?: PriceResult[]; contacts?: ServiceContact[] };
 
 const productPhotos: Record<string, string> = {
   tomatoes: "https://images.pexels.com/photos/35482670/pexels-photo-35482670.jpeg?auto=compress&cs=tinysrgb&w=900",
@@ -78,9 +78,42 @@ function findMatches(question: string, items: CatalogItem[]): CatalogItem[] {
   return scored.filter((entry) => entry.score >= Math.max(3, topScore - 2)).slice(0, 3).map((entry) => entry.item);
 }
 
+function findContactMatches(question: string, contacts: ServiceContact[]): ServiceContact[] {
+  const q = normalize(question);
+  const aliases: Record<string, string[]> = {
+    emergency: ["طوارئ", "الطوارئ", "استعجال", "نجدة", "urgence"],
+    police: ["شرطة", "البوليس", "بوليس", "الأمن", "امن", "police"],
+    gendarmerie: ["الدرك", "درك", "gendarmerie"],
+    ambulance: ["اسعاف", "الإسعاف", "طبي", "طبية", "ambulance", "samu"],
+    fire: ["حريق", "إطفاء", "مطافي", "الوقاية المدنية"],
+    poison: ["تسمم", "السموم", "دواء", "poison"],
+    cnss: ["cnss", "الضمان", "الاجتماعي"],
+    tax: ["ضرائب", "الضريبة", "dgi"],
+    train: ["قطار", "القطارات", "oncf", "البراق"],
+    telecom: ["اتصالات", "اتصالات المغرب", "اورنج", "orange", "انوي", "inwi"]
+  };
+  const terms = [...new Set([
+    ...q.split(/\\s+/).filter((token) => token.length > 1 && !stopWords.has(token)),
+    ...Object.values(aliases).flat().filter((alias) => q.includes(normalize(alias))).map(normalize)
+  ])];
+  return contacts.map((contact) => {
+    const haystack = normalize([contact.name_ar, contact.name_fr || "", contact.note_ar || "", contact.subcategory_slug].join(" "));
+    let score = 0;
+    if (q.includes(normalize(contact.name_ar))) score += 10;
+    for (const term of terms) if (haystack.includes(term)) score += 3;
+    if (contact.phone && q.includes(contact.phone)) score += 12;
+    return { contact, score };
+  }).filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map((entry) => entry.contact);
+}
+
 export default function Home() {
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [prices, setPrices] = useState<Record<string, VerifiedPrice>>({});
+  const [ranges, setRanges] = useState<Record<string, ReferenceRange>>({});
+  const [contacts, setContacts] = useState<ServiceContact[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -89,10 +122,12 @@ export default function Home() {
 
   useEffect(() => {
     let mounted = true;
-    loadCh7alCatalog().then(({ items, latestPrices }) => {
+    loadCh7alCatalog().then(({ items, latestPrices, latestRanges, contacts: serviceContacts }) => {
       if (!mounted) return;
       setCatalog(items as CatalogItem[]);
       setPrices(latestPrices);
+      setRanges(latestRanges);
+      setContacts(serviceContacts);
       setStatus("ready");
     }).catch(() => { if (mounted) setStatus("error"); });
     return () => { mounted = false; };
@@ -111,14 +146,17 @@ export default function Home() {
     setSending(true);
     window.setTimeout(() => {
       const matches = findMatches(question, catalog);
-      const results = matches.map((item) => ({ item, price: prices[item.slug] }));
+      const serviceMatches = findContactMatches(question, contacts);
+      const results = matches.map((item) => ({ item, price: prices[item.slug], range: ranges[item.slug] }));
       let answer = "";
-      if (status === "loading") answer = "كنحمّل دابا آخر المعطيات الموثّقة. عاود جرّب بعد لحظات.";
-      else if (status === "error") answer = "ما قدرتش نتاصل بقاعدة الأسعار دابا. جرّب من جديد بعد شوية.";
-      else if (!matches.length) answer = "ما لقيتش هاد المنتوج فكتالوج الأسعار حالياً. جرّب تكتب اسم المنتوج بطريقة أخرى، أو اختار واحد من الاقتراحات.";
-      else if (results.every((result) => !result.price)) answer = "لقيت المنتوج فكتالوج CH7AL، ولكن مازال ما عندناش عليه ثمن موثّق. ما غاديش نعطيك رقم غير مؤكد.";
-      else answer = "ها شنو كاين عندنا فآخر المعطيات الموثّقة. الثمن مرتبط بالمدينة وتاريخ الرصد، وممكن يتبدل من محل لآخر.";
-      setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", text: answer, results }]);
+      if (status === "loading") answer = "كنحمّل دابا آخر المعطيات. عاود جرّب بعد لحظات.";
+      else if (status === "error") answer = "ما قدرتش نتاصل بقاعدة بيانات CH7AL دابا. جرّب من جديد بعد شوية.";
+      else if (!matches.length && !serviceMatches.length) answer = "ما لقيتش هاد المعلومة فقاعدة بيانات CH7AL حالياً. جرّب صياغة أخرى أو اسم أكثر تحديداً.";
+      else if (!matches.length && serviceMatches.length) answer = "لقيت ليك معلومات التواصل المسجلة فقاعدة البيانات. تأكد من الرقم قبل الاتصال فالحالات غير المستعجلة.";
+      else if (results.every((result) => !result.price && !result.range)) answer = "لقيت المنتوج فقاعدة CH7AL، ولكن مازال ما عندناش عليه سعر موثّق أو نطاق مرجعي منشور. ما غاديش نعطيك رقم غير مؤكد.";
+      else if (results.every((result) => !result.price)) answer = "ها النطاقات المرجعية المنشورة حالياً. هي مؤشرات تقريبية وقد تختلف حسب المدينة والجودة والمحل، وماشي عرض ثمن مضمون.";
+      else answer = "ها آخر الأثمنة المرصودة والموثّقة. الثمن مرتبط بالمدينة وتاريخ الرصد وممكن يتبدل من محل لآخر.";
+      setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", text: answer, results, contacts: serviceMatches }]);
       setSending(false);
     }, 180);
   };
@@ -128,6 +166,7 @@ export default function Home() {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendQuestion(input); }
   };
   const formatPrice = (price?: VerifiedPrice) => price ? new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(price.amount) : null;
+  const formatAmount = (value: number) => new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(Number(value));
   const formatDate = (value: string) => new Date(value).toLocaleDateString("fr-MA");
 
   return (
@@ -171,11 +210,26 @@ export default function Home() {
                         <img src={photoForItem(item)} alt={item.name_fr} loading="lazy"/>
                         <div className="chat-result-info"><strong>{item.name_fr}</strong>{item.name_ar && <span lang="ar" dir="rtl">{item.name_ar}</span>}<small>{item.unit_fr || "Unité non précisée"}</small></div>
                         <div className="chat-result-price">
-                          {price ? <><strong>{formatPrice(price)} <small>DH</small></strong><span><Check size={11}/> Vérifié</span></> : <strong className="no-price">À confirmer</strong>}
+                          {price ? <><strong>{formatPrice(price)} <small>DH</small></strong><span><Check size={11}/> Vérifié</span></> : range ? <><strong>{formatAmount(range.min_amount)}–{formatAmount(range.max_amount)} <small>DH</small></strong><span className="range-tag">Fourchette indicative</span></> : <strong className="no-price">À confirmer</strong>}
                           {price && <small className="result-city">{[price.city || "Maroc", formatDate(price.observed_at), price.source_label].filter(Boolean).join(" · ")}</small>}
+                          {range && !price && <small className="result-city">{[range.city, range.region, range.note_ar].filter(Boolean).join(" · ")}</small>}
                         </div>
                       </div>)}
                       {message.results.some((result) => result.price) && <div className="result-source"><ShieldCheck size={13}/> Prix issu d'un relevé vérifié. Consulte la date et la source affichées.</div>}
+                      {message.results.some((result) => result.range && !result.price) && <div className="result-source range-source">Fourchettes indicatives publiées dans la base CH7AL — elles ne remplacent pas un relevé local récent.</div>}
+                    </div>}
+                    {message.contacts && message.contacts.length > 0 && <div className="chat-contacts">
+                      {message.contacts.map((contact) => {
+                        const safePhone = contact.phone?.replace(/[^\\d+]/g, "");
+                        const safeWhatsApp = contact.whatsapp_url?.startsWith("https://wa.me/") ? contact.whatsapp_url : null;
+                        return <div className="chat-contact" key={contact.source_record_id}>
+                          <div className="contact-copy"><strong>{contact.name_ar}</strong>{contact.note_ar && <small>{contact.note_ar}</small>}</div>
+                          <div className="contact-actions">
+                            {safePhone && <a href={`tel:${safePhone}`}>اتصال <b>{contact.phone}</b></a>}
+                            {safeWhatsApp && <a href={safeWhatsApp} target="_blank" rel="noreferrer">WhatsApp</a>}
+                          </div>
+                        </div>;
+                      })}
                     </div>}
                   </div>
                 </article>
