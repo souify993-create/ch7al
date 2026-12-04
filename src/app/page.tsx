@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { ArrowUp, Check, MessageCircle, Search, ShieldCheck } from "lucide-react";
+import { ArrowUp, Check, Search, ShieldCheck } from "lucide-react";
 import { loadCh7alCatalog, type ReferenceRange, type ServiceContact, type VerifiedPrice } from "@/lib/ch7al-data";
 
 type CatalogItem = {
