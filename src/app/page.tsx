@@ -169,85 +169,75 @@ export default function Home() {
   const formatAmount = (value: number) => new Intl.NumberFormat("fr-MA", { maximumFractionDigits: 2 }).format(Number(value));
   const formatDate = (value: string) => new Date(value).toLocaleDateString("fr-MA");
 
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [sortMode, setSortMode] = useState("default");
+  const categoryFor = (item: CatalogItem) => {
+    const key = normalize(item.slug + " " + item.name_fr + " " + (item.name_ar || ""));
+    if (/phone|smartphone|mobile|هاتف/.test(key)) return "phones";
+    if (/fuel|gasoil|diesel|gas|butane|petrol|carburant|غاز|وقود/.test(key)) return "fuel";
+    if (/restaurant|meal|food|bread|sardine|coffee|olive|tomato|fruit|vegetable|egg|fish|meat|خبز|سمك|قهوة|زيت|طماطم/.test(key)) return "food";
+    return "grocery";
+  };
+  const categories = [
+    { id: "all", label: "All" },
+    { id: "fuel", label: "Fuel & Gas" },
+    { id: "food", label: "Food & Meals" },
+    { id: "grocery", label: "Groceries" },
+    { id: "phones", label: "Phones" }
+  ];
+  const visibleItems = useMemo(() => {
+    let list = catalog.filter((item) => activeCategory === "all" || categoryFor(item) === activeCategory);
+    if (sortMode === "lowest") list = [...list].sort((a,b) => {
+      const av = prices[a.slug]?.amount ?? ranges[a.slug]?.min_amount ?? Number.POSITIVE_INFINITY;
+      const bv = prices[b.slug]?.amount ?? ranges[b.slug]?.min_amount ?? Number.POSITIVE_INFINITY;
+      return av - bv;
+    });
+    return list;
+  }, [catalog, activeCategory, sortMode, prices, ranges]);
+  const tickerItems = catalog.filter((item) => prices[item.slug] || ranges[item.slug]).slice(0, 8);
+
   return (
-    <main className="chat-app">
-      <header className="chat-header">
-        <a className="chat-brand" href="/" aria-label="CH7AL accueil">
-          <svg className="brand-emblem" viewBox="0 0 48 48" role="img" aria-label="CH7AL">
-            <rect x="1" y="1" width="46" height="46" rx="14" fill="#173c32"/>
-            <path d="M31.7 15.2a13.1 13.1 0 1 0 1.1 16.1" fill="none" stroke="#d9ef75" strokeWidth="4.2" strokeLinecap="round"/>
-            <path d="M17 25.2h13.5M25.5 19.2l6 6-6 6" fill="none" stroke="#fffdf6" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
-            <circle cx="34.5" cy="12.5" r="3" fill="#d9ef75"/>
-          </svg>
-          <span className="brand-copy"><strong>CH7AL</strong><small>PRICE INTELLIGENCE</small></span>
+    <main className="market-app">
+      <div className="market-ticker"><strong>PAY WHAT LOCAL PAYS</strong><div className="ticker-track">{tickerItems.length ? tickerItems.map((item) => <span key={item.id}>• &nbsp;{item.name_fr.toUpperCase()}: <b>{prices[item.slug] ? formatPrice(prices[item.slug]) : formatAmount(ranges[item.slug].min_amount) + "–" + formatAmount(ranges[item.slug].max_amount)} DH</b></span>) : <span>• &nbsp; MOROCCO LOCAL PRICE GUIDE &nbsp; • &nbsp; PRICES FROM VERIFIED LOCAL DATA</span>}</div></div>
+      <header className="market-header">
+        <a className="market-brand" href="/" aria-label="CH7AL home">
+          <span className="market-logo"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" strokeWidth="2.2"/><circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" strokeWidth="1"/><path d="M32 12 37 25 51 25 40 34 44 48 32 40 20 48 24 34 13 25 27 25Z" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="32" cy="32" r="5" fill="currentColor"/></svg></span>
+          <strong>CH7AL</strong><span className="market-dh">DH</span>
         </a>
-        <p>Pay what locals pay.</p>
+        <p className="market-slogan">PAY WHAT LOCAL PAYS</p>
+        <button className="language-pill" type="button" onClick={() => setInput(input ? "" : "مرحبا")}>EN / دارجة</button>
       </header>
-      <section className="chat-workspace" aria-label="Assistant CH7AL">
-        <div className={messages.length ? "conversation has-messages" : "conversation"} ref={scrollRef}>
-          {messages.length === 0 ? (
-            <div className="welcome-screen">
-              <span className="welcome-eyebrow">PRIX LOCAUX · DONNÉES VÉRIFIÉES</span>
-              <h1>شحال كيسوى؟</h1>
-              <p>سول على ثمن أي حاجة فالمغرب. كنقلبو فقاعدة بيانات محلية، وكنبيّنو غير الأثمنة اللي عندها مصدر وتاريخ.</p>
-              <div className="quick-questions">
-                {quickQuestions.map((question) => <button key={question.slug} className="quick-question" onClick={() => sendQuestion(question.query)}>
-                  <img src={productPhotos[question.slug] || photoFallback} alt="" loading="lazy"/>
-                  <span>{question.label}</span><small>اكتشف الثمن <b>↗</b></small>
-                </button>)}
-              </div>
-              <div className="welcome-footnote"><ShieldCheck size={14}/> الأثمنة غير الموثّقة ما كنظهروهاش كحقائق.</div>
-            </div>
-          ) : (
-            <div className="message-list">
-              {messages.map((message) => (
-                <article className={message.role === "user" ? "message-row user-message" : "message-row assistant-message"} key={message.id}>
-                  {message.role === "assistant" && <div className="assistant-avatar">ش</div>}
-                  <div className="message-content">
-                    <div className="message-bubble">{message.text}</div>
-                    {message.results && message.results.length > 0 && <div className="chat-results">
-                      {message.results.map(({ item, price, range }) => <div className="chat-result" key={item.id}>
-                        <img src={photoForItem(item)} alt={item.name_fr} loading="lazy"/>
-                        <div className="chat-result-info"><strong>{item.name_fr}</strong>{item.name_ar && <span lang="ar" dir="rtl">{item.name_ar}</span>}<small>{item.unit_fr || "Unité non précisée"}</small></div>
-                        <div className="chat-result-price">
-                          {price ? <><strong>{formatPrice(price)} <small>DH</small></strong><span><Check size={11}/> Vérifié</span></> : range ? <><strong>{formatAmount(range.min_amount)}–{formatAmount(range.max_amount)} <small>DH</small></strong><span className="range-tag">Fourchette indicative</span></> : <strong className="no-price">À confirmer</strong>}
-                          {price && <small className="result-city">{[price.city || "Maroc", formatDate(price.observed_at), price.source_label].filter(Boolean).join(" · ")}</small>}
-                          {range && !price && <small className="result-city">{[range.city, range.region, range.note_ar].filter(Boolean).join(" · ")}</small>}
-                        </div>
-                      </div>)}
-                      {message.results.some((result) => result.price) && <div className="result-source"><ShieldCheck size={13}/> Prix issu d'un relevé vérifié. Consulte la date et la source affichées.</div>}
-                      {message.results.some((result) => result.range && !result.price) && <div className="result-source range-source">Fourchettes indicatives publiées dans la base CH7AL — elles ne remplacent pas un relevé local récent.</div>}
-                    </div>}
-                    {message.contacts && message.contacts.length > 0 && <div className="chat-contacts">
-                      {message.contacts.map((contact) => {
-                        const safePhone = contact.phone?.replace(/[^\d+]/g, "");
-                        const safeWhatsApp = contact.whatsapp_url?.startsWith("https://wa.me/") ? contact.whatsapp_url : null;
-                        return <div className="chat-contact" key={contact.source_record_id}>
-                          <div className="contact-copy"><strong>{contact.name_ar}</strong>{contact.note_ar && <small>{contact.note_ar}</small>}</div>
-                          <div className="contact-actions">
-                            {safePhone && <a href={`tel:${safePhone}`}>اتصال <b>{contact.phone}</b></a>}
-                            {safeWhatsApp && <a href={safeWhatsApp} target="_blank" rel="noreferrer">WhatsApp</a>}
-                          </div>
-                        </div>;
-                      })}
-                    </div>}
-                  </div>
-                </article>
-              ))}
-              {sending && <div className="message-row assistant-message"><div className="assistant-avatar">ش</div><div className="typing-indicator"><i/><i/><i/></div></div>}
-            </div>
-          )}
-        </div>
-        <div className="composer-area">
-          {messages.length > 0 && <div className="composer-hint"><span className={status === "ready" ? "status-dot ready" : "status-dot"}/>{status === "ready" ? verifiedCount + " relevé(s) de prix vérifié(s) disponibles" : status === "error" ? "Connexion aux prix indisponible" : "Synchronisation des prix…"}</div>}
-          <form className="chat-composer" onSubmit={handleSubmit}>
-            <Search size={19} className="composer-search-icon"/>
-            <input value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="سول على الثمن… / Rechercher un prix" aria-label="Votre question sur les prix"/>
-            <button type="submit" disabled={!input.trim() || sending} aria-label="Envoyer la question"><ArrowUp size={19}/></button>
-          </form>
-          <p className="composer-disclaimer">CH7AL كيعرض غير الأثمنة المتوفرة فقاعدة البيانات. ماشي كل الأثمنة كتكون متاحة فكل مدينة.</p>
-        </div>
+      <nav className="category-nav" aria-label="Product categories">
+        {categories.map((category) => <button key={category.id} className={activeCategory === category.id ? "category-pill active" : "category-pill"} onClick={() => setActiveCategory(category.id)}>{category.label}</button>)}
+      </nav>
+      <section className="market-content">
+        <div className="ad-slot"><span>AD</span><strong>Adsterra Top Banner Slot</strong><small>Banner Slot</small></div>
+        {messages.length > 0 && <div className="market-chat-history">
+          {messages.slice(-4).map((message) => <div key={message.id} className={message.role === "user" ? "history-user" : "history-answer"}><b>{message.role === "user" ? "You" : "CH7AL"}</b><p>{message.text}</p>{message.results?.map(({item,price,range}) => <div className="history-price" key={item.id}><span>{item.name_fr}</span><strong>{price ? formatPrice(price)+" DH" : range ? formatAmount(range.min_amount)+" – "+formatAmount(range.max_amount)+" DH" : "À confirmer"}</strong></div>)}{message.contacts?.map((contact) => <div className="history-price" key={contact.source_record_id}><span>{contact.name_ar}</span><strong>{contact.phone || "—"}</strong></div>)}</div>)}
+        </div>}
+        <div className="catalog-heading"><h1>Morocco Local Price Guide</h1><select aria-label="Sort products" value={sortMode} onChange={(event) => setSortMode(event.target.value)}><option value="default">Default Order</option><option value="lowest">Lowest Price</option></select></div>
+        {status === "loading" && <p className="catalog-state">Loading local price database…</p>}
+        {status === "error" && <p className="catalog-state">Unable to connect to the CH7AL database.</p>}
+        {status === "ready" && <div className="product-grid">
+          {visibleItems.map((item) => {
+            const price = prices[item.slug]; const range = ranges[item.slug];
+            return <button className="product-card" key={item.id} onClick={() => sendQuestion("شحال ثمن "+item.name_fr+"؟")}>
+              <div className="product-photo"><img src={photoForItem(item)} alt={item.name_fr} loading="lazy"/><span className="unit-chip">{item.unit_fr || "unit"}</span></div>
+              <div className="product-card-copy"><strong>{item.name_fr}</strong><b className="product-price">{price ? formatPrice(price)+" DH" : range ? formatAmount(range.min_amount)+" – "+formatAmount(range.max_amount)+" DH" : "À confirmer"}</b>{price && <small>Verified · {price.city || "Morocco"}</small>}{range && !price && <small>Indicative reference range</small>}</div>
+            </button>;
+          })}
+          {!visibleItems.length && <p className="catalog-state">No products in this category yet.</p>}
+        </div>}
       </section>
+      <div className="market-composer-wrap">
+        <form className="market-composer" onSubmit={handleSubmit}>
+          <button className="market-search-icon" type="button" aria-label="Search" onClick={() => document.querySelector<HTMLInputElement>(".market-composer input")?.focus()}><Search size={21}/></button>
+          <input value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="Search gasoil, tajine, tomatoes… / سول على الثمن" aria-label="Search local prices"/>
+          <button className="sos-button" type="button" onClick={() => sendQuestion("أرقام الطوارئ والشرطة والإسعاف")}>SOS</button>
+          <button className="wa-button" type="button" onClick={() => sendQuestion("رقم واتساب التواصل")}>WA</button>
+          <button className="market-send" type="submit" disabled={!input.trim() || sending}>Send <ArrowUp size={17}/></button>
+        </form>
+        <p className="market-disclaimer">CH7AL · Local prices across Morocco. Indicative ranges are not guaranteed offers.</p>
+      </div>
     </main>
-  );
-}
+  );\n}\n
