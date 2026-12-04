@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { ArrowUp, Search } from "lucide-react";
 import { loadCh7alCatalog, type ReferenceRange, type ServiceContact, type VerifiedPrice } from "@/lib/ch7al-data";
