@@ -240,4 +240,5 @@ export default function Home() {
         <p className="market-disclaimer">CH7AL · Local prices across Morocco. Indicative ranges are not guaranteed offers.</p>
       </div>
     </main>
-  );\n}\n
+  );
+}
